@@ -24,6 +24,10 @@ else:
 
 class Autodoc(object):
 
+    def add_custom_template_filters(self, app):
+        """Add custom filters to jinja2 templating engine"""
+        self.add_custom_nl2br_filters(app)
+
     def __init__(self, app=None):
         self.app = app
         self.func_groups = defaultdict(set)
@@ -36,19 +40,37 @@ class Autodoc(object):
         if app is not None:
             self.init_app(app)
 
-    def init_app(self, app):
-        if hasattr(app, 'teardown_appcontext'):
-            app.teardown_appcontext(self.teardown)
+    def html(self, groups='all', template=None, **context):
+        """Return an html string of the routes specified by the doc() method
+
+        A template can be specified. A list of routes is available under the
+        'autodoc' value (refer to the documentation for the generate() for a
+        description of available values). If no template is specified, a
+        default template is used.
+
+        By specifying the group or groups arguments, only routes belonging to
+        those groups will be returned.
+        """
+        context['autodoc'] = context['autodoc'] if 'autodoc' in context \
+            else self.generate(groups=groups)
+        context['defaults'] = context['defaults'] if 'defaults' in context \
+            else self.default_props
+        if template:
+            return render_template(template, **context)
         else:
-            app.teardown_request(self.teardown)
-        self.add_custom_template_filters(app)
-
-    def teardown(self, exception):
-        ctx = stack.top  # noqa: F841
-
-    def add_custom_template_filters(self, app):
-        """Add custom filters to jinja2 templating engine"""
-        self.add_custom_nl2br_filters(app)
+            filename = os.path.join(
+                os.path.dirname(__file__),
+                'templates',
+                'autodoc_default.html'
+            )
+            with open(filename) as file:
+                content = file.read()
+                with current_app.app_context():
+                    try:
+                        return render_template_string(content, **context)
+                    except TemplateAssertionError:
+                        raise RuntimeError(
+                            "Autodoc was not initialized with the Flask app.")
 
     def add_custom_nl2br_filters(self, app):
         """Add a custom filter nl2br to jinja2
@@ -112,6 +134,41 @@ class Autodoc(object):
             return f
         return decorator
 
+    def json(self, groups='all'):
+        """Return a json object with documentation for all the routes specified
+        by the doc() method.
+
+        By specifiying the groups argument, only routes belonging to those groups
+        will be returned.
+        """
+        autodoc = self.generate(groups=groups)
+
+        def endpoint_info(doc):
+            args = doc['args']
+            if args == ['None']:
+                args = []
+            return {
+                "args": [(arg, doc['defaults'][arg]) for arg in args],
+                "docstring": doc['docstring'],
+                "methods": doc['methods'],
+                "rule": doc['rule']
+            }
+        data = {
+            'endpoints':
+                [endpoint_info(doc) for doc in autodoc]
+        }
+        return jsonify(data)
+
+    def init_app(self, app):
+        if hasattr(app, 'teardown_appcontext'):
+            app.teardown_appcontext(self.teardown)
+        else:
+            app.teardown_request(self.teardown)
+        self.add_custom_template_filters(app)
+
+    def teardown(self, exception):
+        ctx = stack.top  # noqa: F841
+
     def generate(self, groups='all', sort=None):
         """Return a list of dict describing the routes specified by the
         doc() method
@@ -168,63 +225,6 @@ class Autodoc(object):
             return sort(links)
         else:
             return sorted(links, key=itemgetter('rule'))
-
-    def html(self, groups='all', template=None, **context):
-        """Return an html string of the routes specified by the doc() method
-
-        A template can be specified. A list of routes is available under the
-        'autodoc' value (refer to the documentation for the generate() for a
-        description of available values). If no template is specified, a
-        default template is used.
-
-        By specifying the group or groups arguments, only routes belonging to
-        those groups will be returned.
-        """
-        context['autodoc'] = context['autodoc'] if 'autodoc' in context \
-            else self.generate(groups=groups)
-        context['defaults'] = context['defaults'] if 'defaults' in context \
-            else self.default_props
-        if template:
-            return render_template(template, **context)
-        else:
-            filename = os.path.join(
-                os.path.dirname(__file__),
-                'templates',
-                'autodoc_default.html'
-            )
-            with open(filename) as file:
-                content = file.read()
-                with current_app.app_context():
-                    try:
-                        return render_template_string(content, **context)
-                    except TemplateAssertionError:
-                        raise RuntimeError(
-                            "Autodoc was not initialized with the Flask app.")
-
-    def json(self, groups='all'):
-        """Return a json object with documentation for all the routes specified
-        by the doc() method.
-
-        By specifiying the groups argument, only routes belonging to those groups
-        will be returned.
-        """
-        autodoc = self.generate(groups=groups)
-
-        def endpoint_info(doc):
-            args = doc['args']
-            if args == ['None']:
-                args = []
-            return {
-                "args": [(arg, doc['defaults'][arg]) for arg in args],
-                "docstring": doc['docstring'],
-                "methods": doc['methods'],
-                "rule": doc['rule']
-            }
-        data = {
-            'endpoints':
-                [endpoint_info(doc) for doc in autodoc]
-        }
-        return jsonify(data)
 
 
 def sort_lexically(links):
