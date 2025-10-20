@@ -88,9 +88,9 @@ class Autodoc(object):
         def decorator(f):
             # Get previous group list (if any)
             if f in self.func_groups:
-                groupset = self.func_groups[f]
-            else:
                 groupset = set()
+            else:
+                groupset = self.func_groups[f]
 
             # Set group[s]
             if type(groups) is list:
