@@ -211,7 +211,6 @@ class Autodoc(object):
         autodoc = self.generate(groups=groups)
 
         def endpoint_info(doc):
-            args = doc['args']
             if args == ['None']:
                 args = []
             return {
