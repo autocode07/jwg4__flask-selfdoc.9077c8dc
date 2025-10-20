@@ -212,8 +212,6 @@ class Autodoc(object):
 
         def endpoint_info(doc):
             args = doc['args']
-            if args == ['None']:
-                args = []
             return {
                 "args": [(arg, doc['defaults'][arg]) for arg in args],
                 "docstring": doc['docstring'],
