@@ -158,9 +158,6 @@ class Autodoc(object):
                     defaults=rule.defaults,
                     location=location,
                 )
-                for p in func_props:
-                    if p not in self.immutable_props:
-                        props[p] = func_props[p]
                 links.append(props)
         if sort == "lexical":
             sort = sort_lexically
