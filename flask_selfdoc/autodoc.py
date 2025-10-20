@@ -192,14 +192,6 @@ class Autodoc(object):
                 'templates',
                 'autodoc_default.html'
             )
-            with open(filename) as file:
-                content = file.read()
-                with current_app.app_context():
-                    try:
-                        return render_template_string(content, **context)
-                    except TemplateAssertionError:
-                        raise RuntimeError(
-                            "Autodoc was not initialized with the Flask app.")
 
     def json(self, groups='all'):
         """Return a json object with documentation for all the routes specified
