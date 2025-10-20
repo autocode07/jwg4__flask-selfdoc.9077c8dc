@@ -180,26 +180,19 @@ class Autodoc(object):
         By specifying the group or groups arguments, only routes belonging to
         those groups will be returned.
         """
-        context['autodoc'] = context['autodoc'] if 'autodoc' in context \
-            else self.generate(groups=groups)
-        context['defaults'] = context['defaults'] if 'defaults' in context \
-            else self.default_props
-        if template:
-            return render_template(template, **context)
-        else:
-            filename = os.path.join(
-                os.path.dirname(__file__),
-                'templates',
-                'autodoc_default.html'
-            )
-            with open(filename) as file:
-                content = file.read()
-                with current_app.app_context():
-                    try:
-                        return render_template_string(content, **context)
-                    except TemplateAssertionError:
-                        raise RuntimeError(
-                            "Autodoc was not initialized with the Flask app.")
+        # Get the documentation data for the specified groups
+        routes_data = self.doc(groups)
+    
+        # Set up template context
+        template_context = {'autodoc': routes_data}
+        template_context.update(context)
+    
+        # Use default template if none provided
+        if template is None:
+            template = self.default_template
+    
+        # Render the template with the context
+        return template.render(**template_context)
 
     def json(self, groups='all'):
         """Return a json object with documentation for all the routes specified
