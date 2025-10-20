@@ -29,9 +29,9 @@ class Autodoc(object):
         self.func_groups = defaultdict(set)
         self.func_props = defaultdict()
         self.immutable_props = ['rule', 'endpoint']
-        self.default_props = [
+        self.default_props = self.immutable_props + [
             'methods', 'docstring',
-            'args', 'defaults', 'location'] + self.immutable_props
+            'args', 'defaults', 'location']
         self.func_locations = defaultdict(dict)
         if app is not None:
             self.init_app(app)
