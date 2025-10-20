@@ -85,31 +85,36 @@ class Autodoc(object):
         If a parameter is passed in with a name that is already in the dict, but
         not of a reserved name, the passed parameter overrides that dict value.
         """
-        def decorator(f):
-            # Get previous group list (if any)
-            if f in self.func_groups:
-                groupset = self.func_groups[f]
-            else:
-                groupset = set()
-
-            # Set group[s]
-            if type(groups) is list:
-                groupset.update(groups)
-            elif type(groups) is str:
-                groupset.add(groups)
-            groupset.add('all')
-            self.func_groups[f] = groupset
-            self.func_props[f] = properties
-
-            # Set location
+        def decorator(func):
+            # Determine which groups to add this function to
+            func_groups = set(['all'])  # Always add to 'all' group
+        
+            if groups is not None:
+                if isinstance(groups, str):
+                    func_groups.add(groups)
+                elif isinstance(groups, list):
+                    func_groups.update(groups)
+        
+            # Add the function to the specified groups
+            self.func_groups[func] = func_groups
+        
+            # Store any additional properties
+            if properties:
+                self.func_props[func] = properties
+        
+            # Store location information if requested
             if set_location:
-                caller_frame = inspect.stack()[1]
-                self.func_locations[f] = {
-                        'filename': caller_frame[1],
-                        'line':     caller_frame[2],
-                        }
-
-            return f
+                frame = inspect.currentframe()
+                if frame and frame.f_back:
+                    filename = frame.f_back.f_code.co_filename
+                    lineno = frame.f_back.f_lineno
+                    self.func_locations[func] = {
+                        'filename': filename,
+                        'line': lineno
+                    }
+        
+            return func
+    
         return decorator
 
     def generate(self, groups='all', sort=None):
