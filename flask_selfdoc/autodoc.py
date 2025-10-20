@@ -22,7 +22,7 @@ else:
     get_function_code = attrgetter('__code__')
 
 
-class Autodoc(object):
+class Autodoc():
 
     def __init__(self, app=None):
         self.app = app
